@@ -1,0 +1,28 @@
+services:
+  db:
+    image: postgis/postgis:16-3.5
+    environment:
+      POSTGRES_DB: ons
+      POSTGRES_USER: ons
+      POSTGRES_PASSWORD: ${DATABASE_PASSWORD:-ons_local_only}
+    ports: ["127.0.0.1:5432:5432"]
+    volumes: ["ons-db:/var/lib/postgresql/data"]
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U ons -d ons"]
+      interval: 5s
+      timeout: 3s
+      retries: 20
+  api:
+    build: ./backend
+    environment:
+      DATABASE_URL: jdbc:postgresql://db:5432/ons
+      DATABASE_USER: ons
+      DATABASE_PASSWORD: ${DATABASE_PASSWORD:-ons_local_only}
+      # Local-only anonymous write testing. Production must add authentication and moderation.
+      ALLOW_USER_WRITES: ${ALLOW_USER_WRITES:-false}
+    ports: ["127.0.0.1:8080:8080"]
+    depends_on:
+      db:
+        condition: service_healthy
+volumes:
+  ons-db:

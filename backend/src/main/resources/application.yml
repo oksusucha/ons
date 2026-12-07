@@ -1,0 +1,17 @@
+spring:
+  datasource:
+    url: ${DATABASE_URL:jdbc:postgresql://localhost:5432/ons}
+    username: ${DATABASE_USER:ons}
+    password: ${DATABASE_PASSWORD:ons_local_only}
+  flyway:
+    enabled: true
+server:
+  error:
+    include-message: never
+ons:
+  allow-user-writes: ${ALLOW_USER_WRITES:false}
+management:
+  endpoints:
+    web:
+      exposure:
+        include: health
