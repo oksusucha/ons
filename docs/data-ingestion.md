@@ -90,3 +90,49 @@ curl --get --fail --silent --show-error \
 URL의 `serviceKey=%24FAIRDATA`는 문자열 `$FAIRDATA`를 보낸다. 환경변수 대입이 아니다. 포털이 제공한 **인코딩된** 키를 저장한 경우 스크립트의 `--key-is-url-encoded` 옵션으로 한 번 디코딩한 뒤 요청한다. 디코딩 키라면 옵션을 쓰지 않는다.
 
 현재 작업 환경에는 FAIRDATA가 전달되지 않아 **인증된 실호출은 수행하지 않았다**. 응답 필드·연도별 커버리지·직영점명과 주소의 실제 정합성을 확인한 뒤 `classification_evidence`와 점포 분류에 연결해야 한다. 과거 연도의 직영 목록에 있다는 이유만으로 현재도 직영이라고 확정하지 않는다.
+
+## 국토교통부 행정구역도 WMS/WFS 키
+
+사용자가 지정한 키 환경변수는 **DIGITAL_TWIN_LAND**다. WFS 요청의 인증 파라미터는 `key`로 전달하며 Fairdata의 `serviceKey`와 구분한다. `VWORLD_DOMAIN`은 발급 조건에서 등록 도메인이 필요한 경우에만 설정한다. 키 값을 VITE_*에 넣지 않는다.
+
+우리 SVG에는 이미지인 WMS보다 벡터 경계를 받는 WFS를 수집 경로로 사용한다. WMS 시도·시군구·읍면동·리 레이어에 대응하는 WFS 이름은 다음과 같다.
+
+| CLI layer    | WFS typename     |
+| ------------ | ---------------- |
+| sido         | lt_c_adsido_info |
+| sigungu      | lt_c_adsigg_info |
+| eupmyeondong | lt_c_ademd_info  |
+| ri           | lt_c_adri_info   |
+
+공식 자료: https://www.data.go.kr/data/15059008/openapi.do
+공식 V-QGIS 구현 참고: https://github.com/V-world/V-QGIS/blob/main/utils/api_client.py 및 https://github.com/V-world/V-QGIS/blob/main/core/layer_manager.py
+
+먼저 지원 레이어·CRS·필드명을 확인한다.
+
+```bash
+python3 scripts/fetch_vworld.py capabilities \
+  --output data/raw/vworld-capabilities.xml
+python3 scripts/fetch_vworld.py describe --layer sigungu \
+  --output data/raw/vworld-sigungu-schema.xsd
+```
+
+DescribeFeatureType 결과에서 **시군구 코드 필드가 sig_cd인지 확인한 후** 고양시 덕양구 경계를 요청하는 예시:
+
+```bash
+python3 scripts/fetch_vworld.py features --layer sigungu \
+  --where-field sig_cd --where-value 41281 \
+  --srs EPSG:5179 --output data/raw/deogyang-sigungu.gml
+```
+
+이 스크립트는 WFS 1.1.0의 GML 원문과 비밀값을 제외한 수집 메타데이터를 저장한다. XML 오류·OGC 예외·응답 개수 제한 도달 시 실패 처리한다. 전국 전수 수집기가 아니며 필터를 명시해야 한다. 응답이 상한에 도달하면 범위를 더 좁힌다. 지원 CRS는 GetCapabilities에서 확인한다. 서버 제한이 요청 상한보다 낮을 수 있으므로 수록 개수와 지역 목록도 별도로 대조해야 한다.
+
+GDAL/QGIS에서 GML의 실제 CRS를 확인하고 WGS84로 변환한다.
+
+```bash
+ogr2ogr -f GeoJSON data/raw/deogyang-sigungu.geojson \
+  data/raw/deogyang-sigungu.gml -t_srs EPSG:4326
+```
+
+**읍면동 레이어를 삼송1동 같은 행정동으로 단정하지 않는다.** 공식 항목에 법정동구역이 포함되어 있으므로 필드·실제 이름·코드·기준일을 확인한다. 법정동 레이어라면 시도/시군구 개요에만 활용하고, 삼송1동은 행안부 또는 SGIS의 행정동 경계를 유지한다. 검증 전에는 앱의 기존 경계를 자동 교체하지 않는다.
+
+현재 연결 환경에는 DIGITAL_TWIN_LAND가 없어 인증된 실호출은 수행하지 않았다. 로컬 셸의 환경변수를 그대로 읽으며 키나 전체 인증 URL을 출력하지 않는다.
