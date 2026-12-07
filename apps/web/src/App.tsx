@@ -184,6 +184,9 @@ export default function App() {
           {regionId ? (
             <>
               <StoreFilters
+                categories={[
+                  ...new Set((stores.data ?? []).map((s) => s.category)),
+                ].sort((a, b) => a.localeCompare(b, "ko"))}
                 filter={filter}
                 setFilter={setFilter}
                 category={category}

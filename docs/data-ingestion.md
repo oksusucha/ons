@@ -55,3 +55,38 @@ WHERE s.region_id IS DISTINCT FROM r.id;
 ## 자격증명
 
 API 키·로그인 쿠키·원본 사용자 개인정보를 GitHub에 커밋하지 않는다. 브라우저 공개 환경변수(VITE_*)에 공공 API 키를 넣지 않는다. 향후 수집 배치의 서버 환경변수로만 읽는다. 아직 포털 로그인/인증키 발급/공정위 API 호출은 수행하지 않았다.
+
+## 제공받은 직영점 목록 API 호출
+
+사용자가 확인한 서비스 주소:
+`https://www.fairdata.go.kr/ext/BrandRgnDmsListService/getBrandRgnDmsList.do`
+
+조회 조건: `jngBizCrtraYr=2024`, `pageNo`, `numOfRows=100`, `resultType=json`.
+인증키 환경변수 이름은 **FAIRDATA**다. 실제 값은 저장소에 넣지 않는다.
+
+로컬에 이미 환경변수가 설정되어 있다면 다음만 실행한다.
+
+```bash
+cd /Users/andy.lee/development/ons
+python3 scripts/fetch_fairdata.py --year 2024 \
+  --output data/raw/fairdata-direct-2024.json
+```
+
+스크립트는 키를 출력하지 않고 환경변수에서 읽어 query parameter로 인코딩한다. 일반적인 `response.body.items` / `response.body.items.item` 형식을 지원하고, 다른 구조면 중단한다. 전체 건수에 맞춰 페이지를 수집하며 반복 페이지·API 오류·불완전한 응답을 검출한다. 원문 응답과 수집 정보를 저장하며, `data/raw/`는 gitignored다. 다운로드만 수행하며 DB 분류는 아직 바꾸지 않는다.
+
+curl로 한 페이지만 확인하려면 아래처럼 셸 변수를 실제로 확장한다. `-v`/`--trace`/`set -x`를 켜거나 키가 든 URL을 공유하지 않는다.
+
+```bash
+curl --get --fail --silent --show-error \
+  'https://www.fairdata.go.kr/ext/BrandRgnDmsListService/getBrandRgnDmsList.do' \
+  --data-urlencode "serviceKey=$FAIRDATA" \
+  --data-urlencode 'pageNo=1' \
+  --data-urlencode 'numOfRows=100' \
+  --data-urlencode 'resultType=json' \
+  --data-urlencode 'jngBizCrtraYr=2024' \
+  -H 'accept: application/json'
+```
+
+URL의 `serviceKey=%24FAIRDATA`는 문자열 `$FAIRDATA`를 보낸다. 환경변수 대입이 아니다. 포털이 제공한 **인코딩된** 키를 저장한 경우 스크립트의 `--key-is-url-encoded` 옵션으로 한 번 디코딩한 뒤 요청한다. 디코딩 키라면 옵션을 쓰지 않는다.
+
+현재 작업 환경에는 FAIRDATA가 전달되지 않아 **인증된 실호출은 수행하지 않았다**. 응답 필드·연도별 커버리지·직영점명과 주소의 실제 정합성을 확인한 뒤 `classification_evidence`와 점포 분류에 연결해야 한다. 과거 연도의 직영 목록에 있다는 이유만으로 현재도 직영이라고 확정하지 않는다.

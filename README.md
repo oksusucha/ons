@@ -28,6 +28,7 @@ npm run dev
 - 키보드 탐색·네이티브 dialog 포커스 관리·reduced-motion
 - 독자 제작한 수묵 풍경 SVG 토글. 실제 랜드마크를 나타내지 않는 스타일 샘플
 - Kotlin/Spring Boot API, PostgreSQL/PostGIS 스키마, Flyway, CSV/경계 가져오기
+- FAIRDATA 환경변수 기반 직영점 목록 수집기 (페이지 누적·안전한 오류 처리, 실제 호출 전)
 
 ## 구성
 
@@ -69,7 +70,7 @@ cd backend
 bash gradlew test bootJar
 ```
 
-GitHub Actions가 프론트·백엔드·가져오기 테스트를 실행합니다. API CI는 PostGIS 서비스에서 Flyway와 좌표 조회·리뷰 저장·정보 제보·입력 검증까지 확인합니다. 로컬 DB 통합 테스트는 DB를 실행한 뒤 `ONS_DB_TEST=true bash gradlew test`로 실행합니다. 이 작업 환경에서는 프론트 빌드, 7개 프론트 단위 테스트, 4개 importer 테스트를 통과했습니다. 백엔드 로컬 검증은 Gradle 배포 다운로드의 네트워크 제한으로 실행되지 않았고, 브라우저 시각 QA는 아직 수행하지 않았습니다. DB 통합 테스트는 GitHub CI 결과를 확인하세요.
+GitHub Actions가 프론트·백엔드·가져오기 테스트를 실행합니다. API CI는 PostGIS 서비스에서 Flyway와 좌표 조회·리뷰 저장·정보 제보·입력 검증까지 확인합니다. 로컬 DB 통합 테스트는 DB를 실행한 뒤 `ONS_DB_TEST=true bash gradlew test`로 실행합니다. 이 작업 환경에서는 프론트 빌드, 7개 프론트 단위 테스트, 11개 수집/가져오기 테스트를 통과했습니다. 백엔드 로컬 검증은 Gradle 배포 다운로드의 네트워크 제한으로 실행되지 않았고, 브라우저 시각 QA는 아직 수행하지 않았습니다. [PostGIS 통합 CI](https://github.com/oksusucha/ons/actions/runs/47837203179)는 통과했습니다. 상세 범위는 [검증 결과](docs/verification.md)를 확인하세요.
 
 ## 경계 데이터
 

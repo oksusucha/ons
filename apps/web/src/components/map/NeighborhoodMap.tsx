@@ -94,6 +94,9 @@ export function NeighborhoodMap({
     setPan({ x: 0, y: 0 });
     setGroup(null);
   }, [regionId]);
+  useEffect(() => {
+    setGroup(null);
+  }, [stores]);
   const selectedRegion = REGIONS.find((r) => r.id === regionId);
   const clustered = groupAtCoordinates(stores);
   const [x, y, x2, y2] = feature ? boundsOf([feature]) : [0, 0, 0, 0];

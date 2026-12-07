@@ -13,11 +13,13 @@ export function StoreFilters({
   setFilter,
   category,
   setCategory,
+  categories,
   query,
   setQuery,
 }: {
   filter: Filter;
   setFilter: (f: Filter) => void;
+  categories: string[];
   category: string;
   setCategory: (s: string) => void;
   query: string;
@@ -56,16 +58,7 @@ export function StoreFilters({
         ))}
       </div>
       <div className="categories" aria-label="음식 종류">
-        {[
-          "전체",
-          "한식",
-          "일식",
-          "양식",
-          "카페",
-          "베이커리",
-          "분식",
-          "치킨",
-        ].map((c) => (
+        {["전체", ...categories].map((c) => (
           <button
             aria-pressed={category === c}
             className={category === c ? "active" : ""}
