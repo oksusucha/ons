@@ -10,3 +10,4 @@ backend/build/
 .DS_Store
 __pycache__/
 data/raw/
+data/processed/
